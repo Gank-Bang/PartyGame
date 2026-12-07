@@ -5,8 +5,8 @@ const DESIGN_SIZE: Vector2 = Vector2(1920, 1080)
 ## Taille logique minimale par scène (en dessous, le contenu déborde) ; les scènes absentes gardent la taille de conception.
 const SCENE_MIN_SIZE: Dictionary = {
 	"res://Scenes/Main.tscn": Vector2(560, 500),
-	"res://Scenes/Lobby/LobbyMenu.tscn": Vector2(700, 740),
-	"res://Scenes/Lobby/WaitingRoom.tscn": Vector2(700, 640),
+	"res://Scenes/Lobby/LobbyMenu.tscn": Vector2(700, 980),
+	"res://Scenes/Lobby/WaitingRoom.tscn": Vector2(700, 680),
 	"res://Scenes/Lobby/SelectGames.tscn": Vector2(1260, 960),
 	"res://Scenes/RafGames/MotusMiniGame.tscn": Vector2(320, 440),
 	"res://Scenes/RafGames/EquationMiniGame.tscn": Vector2(780, 720),

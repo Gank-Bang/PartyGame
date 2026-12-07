@@ -4,7 +4,7 @@
 ## Usage :
 ##   var c = RelayClient.new()
 ##   add_child(c)
-##   c.create_lobby("wss://relais.example.com", "1234")  # hôte
+##   c.create_lobby("wss://relais.example.com", "1234", true, "Pseudo")  # hôte
 ##   c.join_lobby("wss://relais.example.com", "1234")    # client
 class_name RelayClient
 extends Node
@@ -22,13 +22,23 @@ var _pending_handshake: String = ""
 
 # ── API publique ──────────────────────────────────────────────────────────────
 
-func create_lobby(url: String, code: String) -> void:
-	_pending_handshake = JSON.stringify({"action": "create", "code": code})
+## is_public = false : la partie n'apparaît pas dans la liste de l'accueil (accès par code uniquement).
+func create_lobby(url: String, code: String, is_public: bool = true, host_name: String = "") -> void:
+	_pending_handshake = JSON.stringify({
+		"action": "create", "code": code, "public": is_public, "host_name": host_name,
+	})
 	_ws.connect_to_url(url)
 
 func join_lobby(url: String, code: String) -> void:
 	_pending_handshake = JSON.stringify({"action": "join", "code": code})
 	_ws.connect_to_url(url)
+
+## Hôte uniquement : rend le lobby visible (ou non) dans la liste des parties ouvertes.
+func set_lobby_public(is_public: bool) -> void:
+	if _ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		return
+	_ws.send_text(JSON.stringify({"type": "lobby_settings", "public": is_public}))
+	_ws.poll()
 
 ## Envoie un message JSON au(x) pair(s). target_id = 0 pour broadcast.
 func send_to(target_id: int, data: Dictionary) -> void:

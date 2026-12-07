@@ -20,6 +20,8 @@ var _relay: Node = null
 var is_host: bool = false
 ## Code à 4 chiffres du lobby courant
 var lobby_code: String = ""
+## false = partie accessible uniquement par code (absente de la liste de l'accueil)
+var lobby_public: bool = true
 ## Dictionnaire des joueurs : {peer_id: {name: String}}
 var players: Dictionary = {}
 ## Nom du joueur local
@@ -32,6 +34,9 @@ const HOST_ID: int = 1
 const _PING_INTERVAL: float = 1.0
 
 var _ping_timer: float = 0.0
+## Nouvelles tentatives quand le code tiré au hasard est déjà pris sur le relais.
+const _MAX_CODE_RETRIES: int = 5
+var _code_retries: int = 0
 
 # ── Signaux ───────────────────────────────────────────────────────────────────
 
@@ -60,6 +65,10 @@ func _process(delta: float) -> void:
 func latency_seconds() -> float:
 	return rtt * 0.5
 
+## Adresse HTTP du relais (routes /lobbies et /blindtest/), déduite de RELAY_URL.
+func relay_http_url() -> String:
+	return RELAY_URL.replace("wss://", "https://").replace("ws://", "http://")
+
 ## ID du pair local (0 si non connecté)
 func local_peer_id() -> int:
 	if _relay == null:
@@ -78,12 +87,20 @@ func send_to_host(data: Dictionary) -> void:
 		return
 	_relay.send_to(HOST_ID, data)
 
-func host_game(player_name: String) -> void:
+func host_game(player_name: String, is_public: bool = true) -> void:
 	local_player_name = player_name
+	lobby_public = is_public
 	lobby_code = _generate_code()
 	is_host = true
+	_code_retries = 0
 	_setup_relay()
-	_relay.create_lobby(RELAY_URL, lobby_code)
+	_relay.create_lobby(RELAY_URL, lobby_code, lobby_public, local_player_name)
+
+## Hôte uniquement : affiche ou cache la partie dans la liste des parties ouvertes.
+func set_lobby_public(is_public: bool) -> void:
+	lobby_public = is_public
+	if is_host and _relay != null:
+		_relay.set_lobby_public(is_public)
 
 func join_game(code: String, player_name: String) -> void:
 	local_player_name = player_name
@@ -105,6 +122,7 @@ func disconnect_from_lobby() -> void:
 		_relay = null
 	players.clear()
 	lobby_code = ""
+	lobby_public = true
 	is_host = false
 	rtt = 0.0
 
@@ -168,6 +186,12 @@ func _on_relay_message(from_id: int, data: Dictionary) -> void:
 			game_message.emit(from_id, data)
 
 func _on_relay_error(reason: String) -> void:
+	if reason == "code_taken" and is_host and _code_retries < _MAX_CODE_RETRIES:
+		_code_retries += 1
+		lobby_code = _generate_code()
+		_setup_relay()
+		_relay.create_lobby(RELAY_URL, lobby_code, lobby_public, local_player_name)
+		return
 	connection_failed.emit(reason)
 
 func _serialise_players() -> Dictionary:
