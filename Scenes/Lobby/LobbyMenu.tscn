@@ -31,6 +31,22 @@ content_margin_top = 8
 content_margin_right = 12
 content_margin_bottom = 8
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_list"]
+bg_color = Color(0.10, 0.14, 0.22, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.22, 0.32, 0.48, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 8
+content_margin_top = 8
+content_margin_right = 8
+content_margin_bottom = 8
+
 [node name="LobbyMenu" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -54,9 +70,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -320.0
-offset_top = -340.0
+offset_top = -470.0
 offset_right = 320.0
-offset_bottom = 340.0
+offset_bottom = 470.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
@@ -118,6 +134,17 @@ text = "Rejoindre"
 face_color = Color(0.271, 0.482, 0.616, 1)
 shadow_color = Color(0.114, 0.208, 0.333, 1)
 
+[node name="CodeOnlyCheck" type="CheckBox" parent="Panel/Margin/VBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_colors/font_color = Color(0.76, 0.82, 0.95, 1)
+theme_override_colors/font_hover_color = Color(0.96, 0.90, 0.78, 1)
+theme_override_colors/font_pressed_color = Color(0.96, 0.90, 0.78, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.96, 0.90, 0.78, 1)
+theme_override_font_sizes/font_size = 18
+text = "Partie privée (accessible uniquement par code)"
+
 [node name="JoinPanel" type="VBoxContainer" parent="Panel/Margin/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 12
@@ -149,6 +176,50 @@ shadow_color = Color(0.114, 0.208, 0.333, 1)
 [node name="Sep2" type="HSeparator" parent="Panel/Margin/VBox"]
 layout_mode = 2
 modulate = Color(0.4, 0.55, 0.75, 0.5)
+
+[node name="OpenGamesHeader" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="OpenGamesTitle" type="Label" parent="Panel/Margin/VBox/OpenGamesHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.96, 0.90, 0.78, 1)
+theme_override_font_sizes/font_size = 24
+text = "Parties ouvertes"
+
+[node name="RefreshBtn" type="Button" parent="Panel/Margin/VBox/OpenGamesHeader"]
+layout_mode = 2
+focus_mode = 0
+flat = true
+theme_override_colors/font_color = Color(0.66, 0.86, 0.90, 1)
+theme_override_colors/font_hover_color = Color(0.96, 0.90, 0.78, 1)
+theme_override_font_sizes/font_size = 18
+text = "Actualiser"
+
+[node name="OpenGamesBox" type="PanelContainer" parent="Panel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 240)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_list")
+
+[node name="Scroll" type="ScrollContainer" parent="Panel/Margin/VBox/OpenGamesBox"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="OpenGamesList" type="VBoxContainer" parent="Panel/Margin/VBox/OpenGamesBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="EmptyLabel" type="Label" parent="Panel/Margin/VBox/OpenGamesBox"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.50, 0.56, 0.70, 1)
+theme_override_font_sizes/font_size = 18
+text = "Recherche des parties…"
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="StatusLabel" type="Label" parent="Panel/Margin/VBox"]
 layout_mode = 2

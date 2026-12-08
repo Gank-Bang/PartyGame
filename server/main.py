@@ -12,8 +12,12 @@ Variables d'environnement :
 
 Protocole :
   Premier message (JSON texte) :
-    {"action": "create", "code": "1234"}  ← hôte crée le lobby
+    {"action": "create", "code": "1234", "public": true, "host_name": "Hocem"}  ← hôte crée le lobby
     {"action": "join",   "code": "1234"}  ← client rejoint
+    « public » (défaut : true) : false = partie accessible uniquement par code.
+
+  Messages de contrôle (JSON texte, hôte uniquement, après le handshake) :
+    {"type": "lobby_settings", "public": false}  ← change la visibilité du lobby
 
   Réponses serveur (JSON texte) :
     {"type": "id",               "id": N}      ← pair ID assigné (hôte = 1)
@@ -25,7 +29,9 @@ Protocole :
     [4 octets big-endian int32 : peer_id cible (0 = broadcast)] [payload]
     Le relais préfixe chaque paquet reçu avec [4 octets : peer_id source].
 
-Routes HTTP (GET, blind test) :
+Routes HTTP (GET) :
+  /lobbies → {"lobbies": [{code, host_name, players, max_players}]}
+             parties publiques, non pleines et pas encore lancées
   /blindtest/tracks?count=N&category=ID → {"tracks": [{id, title, artist, preview}]}
   /blindtest/search?q=...    → {"results": [{id, title, artist}]}
     /blindtest/anime/tracks?count=N → {"tracks": [...], "answers": [...]}
@@ -47,9 +53,30 @@ from websockets.asyncio.server import ServerConnection
 from websockets.datastructures import Headers
 from websockets.http11 import Request, Response
 
-# code -> {"clients": {peer_id: ws}, "next_id": int}
+# code -> {"clients": {peer_id: ws}, "next_id": int, "public": bool,
+#          "host_name": str, "started": bool, "created_at": float}
 lobbies: dict = {}
 MAX_PLAYERS = 4
+HOST_NAME_MAX_LEN = 24
+
+
+def open_lobbies() -> list:
+    """Parties visibles dans l'accueil : publiques, avec de la place, en salle d'attente."""
+    visible = [
+        (code, lobby) for code, lobby in lobbies.items()
+        if lobby["public"] and not lobby["started"]
+        and 0 < len(lobby["clients"]) < MAX_PLAYERS and 1 in lobby["clients"]
+    ]
+    visible.sort(key=lambda item: item[1]["created_at"], reverse=True)
+    return [
+        {
+            "code": code,
+            "host_name": lobby["host_name"],
+            "players": len(lobby["clients"]),
+            "max_players": MAX_PLAYERS,
+        }
+        for code, lobby in visible
+    ]
 
 # ── Blind test : proxy vers l'API Deezer ──────────────────────────────────────
 # L'API Deezer n'envoie pas d'en-tête CORS, la version web du jeu passe donc par
@@ -302,8 +329,10 @@ def json_response(status: HTTPStatus, payload: dict) -> Response:
 
 
 async def handle_http(connection: ServerConnection, request: Request):
-    """Répond aux routes /blindtest/ ; renvoie None pour laisser passer le handshake WebSocket."""
+    """Répond aux routes /lobbies et /blindtest/ ; renvoie None pour laisser passer le handshake WebSocket."""
     url = urllib.parse.urlsplit(request.path)
+    if url.path == "/lobbies":
+        return json_response(HTTPStatus.OK, {"lobbies": open_lobbies()})
     if not url.path.startswith("/blindtest/"):
         return None
     params = urllib.parse.parse_qs(url.query)
@@ -367,8 +396,22 @@ async def handler(ws: ServerConnection) -> None:
         code = str(msg.get("code", "")).strip()
 
         if action == "create":
+            if not re.fullmatch(r"\d{4}", code):
+                await ws.send(json.dumps({"type": "error", "msg": "invalid_code"}))
+                return
+            if code in lobbies:
+                await ws.send(json.dumps({"type": "error", "msg": "code_taken"}))
+                return
             lobby_code = code
-            lobbies[code] = {"clients": {1: ws}, "next_id": 2}
+            host_name = str(msg.get("host_name", "")).strip()[:HOST_NAME_MAX_LEN].strip() or "Joueur"
+            lobbies[code] = {
+                "clients": {1: ws},
+                "next_id": 2,
+                "public": bool(msg.get("public", True)),
+                "host_name": host_name,
+                "started": False,
+                "created_at": asyncio.get_running_loop().time(),
+            }
             peer_id = 1
             await ws.send(json.dumps({"type": "id", "id": 1}))
             print(f"[relais] Lobby créé : {code}")
@@ -412,8 +455,19 @@ async def handler(ws: ServerConnection) -> None:
             if isinstance(message, str):
                 try:
                     msg = json.loads(message)
+                    if msg.get("type") == "lobby_settings" and peer_id == 1:
+                        if "public" in msg:
+                            lobby["public"] = bool(msg["public"])
+                        continue
                     if msg.get("type") == "game":
                         target_id = int(msg.get("to", 0))
+                        if peer_id == 1 and target_id == 0:
+                            # Suivi de l'état de la partie pour la liste /lobbies.
+                            game_action = (msg.get("data") or {}).get("action")
+                            if game_action == "start_game":
+                                lobby["started"] = True
+                            elif game_action == "return_to_waiting_room":
+                                lobby["started"] = False
                         msg["from"] = peer_id
                         payload = json.dumps(msg)
                         if target_id == 0:

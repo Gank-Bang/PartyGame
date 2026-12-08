@@ -38,9 +38,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -320.0
-offset_top = -300.0
+offset_top = -320.0
 offset_right = 320.0
-offset_bottom = 300.0
+offset_bottom = 320.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
@@ -63,12 +63,45 @@ theme_override_font_sizes/font_size = 40
 text = "Salle d'attente"
 horizontal_alignment = 1
 
-[node name="CodeLabel" type="Label" parent="Panel/Margin/VBox"]
+[node name="CodeRow" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="CodeLabel" type="Label" parent="Panel/Margin/VBox/CodeRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.66, 0.86, 0.90, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 28
 text = "Code : ----"
+vertical_alignment = 1
+
+[node name="CopyBtn" parent="Panel/Margin/VBox/CodeRow" instance=ExtResource("2_flat")]
+custom_minimum_size = Vector2(150, 48)
+layout_mode = 2
+text = "Copier"
+font_size = 20
+depth = 6.0
+face_color = Color(0.271, 0.482, 0.616, 1)
+shadow_color = Color(0.114, 0.208, 0.333, 1)
+
+[node name="ShareHint" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.50, 0.56, 0.70, 1)
+theme_override_font_sizes/font_size = 16
+text = "Partage ce code à tes amis"
 horizontal_alignment = 1
+
+[node name="PrivateCheck" type="CheckBox" parent="Panel/Margin/VBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+visible = false
+theme_override_colors/font_color = Color(0.76, 0.82, 0.95, 1)
+theme_override_colors/font_hover_color = Color(0.96, 0.90, 0.78, 1)
+theme_override_colors/font_pressed_color = Color(0.96, 0.90, 0.78, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.96, 0.90, 0.78, 1)
+theme_override_font_sizes/font_size = 18
+text = "Partie privée (accessible uniquement par code)"
 
 [node name="Sep1" type="HSeparator" parent="Panel/Margin/VBox"]
 layout_mode = 2
